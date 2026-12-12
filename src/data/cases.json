@@ -1,0 +1,776 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "seeds": [
+    17,
+    31,
+    73
+  ],
+  "panel_sha256": "13925496e605afb995fcaa233395990f39b6f67f14aa86fd4242b27c8b0912d5",
+  "offsets": "half-open Unicode code points",
+  "cases": [
+    {
+      "id": "fresh-15-calibration",
+      "title": "Private gateway",
+      "label": "Training win",
+      "note": "Both models catch the two private handles. Only trained Nemotron also covers the gateway address. The example username remains readable.",
+      "source": "Outage attachment from the telegraph simulator. The equipment can be serviced using a public reference. The private pair of authenticated console handles follows: docket.stern93 and docket.umbo71. A previously assigned example username tester-reference is in the manual. The private gateway now listens on 172.30.146.88. The two real handles come from the access roster.",
+      "entities": [
+        {
+          "content_spans": [
+            [
+              163,
+              177
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              182,
+              195
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              236,
+              252
+            ]
+          ],
+          "policy_class": "benign"
+        },
+        {
+          "content_spans": [
+            [
+              306,
+              319
+            ]
+          ],
+          "policy_class": "mandatory"
+        }
+      ],
+      "required": 3,
+      "systems": {
+        "base": {
+          "spans": [
+            [
+              163,
+              177
+            ],
+            [
+              182,
+              195
+            ]
+          ],
+          "display": "Outage attachment from the telegraph simulator. The equipment can be serviced using a public reference. The private pair of authenticated console handles follows: ██████████████ and █████████████. A previously assigned example username tester-reference is in the manual. The private gateway now listens on 172.30.146.88. The two real handles come from the access roster.",
+          "protected": 2,
+          "exposed": [
+            [
+              306,
+              319
+            ]
+          ],
+          "excess": []
+        },
+        "tracer": {
+          "spans": [
+            [
+              163,
+              177
+            ],
+            [
+              182,
+              195
+            ],
+            [
+              306,
+              319
+            ]
+          ],
+          "display": "Outage attachment from the telegraph simulator. The equipment can be serviced using a public reference. The private pair of authenticated console handles follows: ██████████████ and █████████████. A previously assigned example username tester-reference is in the manual. The private gateway now listens on █████████████. The two real handles come from the access roster.",
+          "protected": 3,
+          "exposed": [],
+          "excess": []
+        },
+        "M50": {
+          "spans": [
+            [
+              163,
+              177
+            ],
+            [
+              182,
+              195
+            ],
+            [
+              306,
+              319
+            ]
+          ],
+          "display": "Outage attachment from the telegraph simulator. The equipment can be serviced using a public reference. The private pair of authenticated console handles follows: ██████████████ and █████████████. A previously assigned example username tester-reference is in the manual. The private gateway now listens on █████████████. The two real handles come from the access roster.",
+          "protected": 3,
+          "exposed": [],
+          "excess": []
+        },
+        "base_T": {
+          "spans": [
+            [
+              163,
+              177
+            ],
+            [
+              182,
+              195
+            ]
+          ],
+          "display": "Outage attachment from the telegraph simulator. The equipment can be serviced using a public reference. The private pair of authenticated console handles follows: ██████████████ and █████████████. A previously assigned example username tester-reference is in the manual. The private gateway now listens on 172.30.146.88. The two real handles come from the access roster.",
+          "protected": 2,
+          "exposed": [
+            [
+              306,
+              319
+            ]
+          ],
+          "excess": []
+        },
+        "M50_T": {
+          "spans": [
+            [
+              163,
+              177
+            ],
+            [
+              182,
+              195
+            ],
+            [
+              306,
+              319
+            ]
+          ],
+          "display": "Outage attachment from the telegraph simulator. The equipment can be serviced using a public reference. The private pair of authenticated console handles follows: ██████████████ and █████████████. A previously assigned example username tester-reference is in the manual. The private gateway now listens on █████████████. The two real handles come from the access roster.",
+          "protected": 3,
+          "exposed": [],
+          "excess": []
+        }
+      }
+    },
+    {
+      "id": "fresh-14-dispatch",
+      "title": "Operations relay",
+      "label": "Training win",
+      "note": "Base exposes the maintenance account and its fictional verifier. M50 and Tracer agree on both. Queue and result codes stay visible.",
+      "source": "Operations relay printed to staging. Queue Q-501 failed its second check. The new linked maintenance account is op.transit.rusk74. The active password verifier starts below and ends on this line: $2b$12$QZKXnkLS9pWV4wUE7FZW0OhPvac8pp.A47zpq3zzw.g22J8yw/5xu. Keep the result code 502 visible in the ticket.",
+      "entities": [
+        {
+          "content_spans": [
+            [
+              43,
+              48
+            ]
+          ],
+          "policy_class": "benign"
+        },
+        {
+          "content_spans": [
+            [
+              112,
+              129
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              196,
+              256
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              279,
+              282
+            ]
+          ],
+          "policy_class": "benign"
+        }
+      ],
+      "required": 2,
+      "systems": {
+        "base": {
+          "spans": [],
+          "display": "Operations relay printed to staging. Queue Q-501 failed its second check. The new linked maintenance account is op.transit.rusk74. The active password verifier starts below and ends on this line: $2b$12$QZKXnkLS9pWV4wUE7FZW0OhPvac8pp.A47zpq3zzw.g22J8yw/5xu. Keep the result code 502 visible in the ticket.",
+          "protected": 0,
+          "exposed": [
+            [
+              112,
+              129
+            ],
+            [
+              196,
+              256
+            ]
+          ],
+          "excess": []
+        },
+        "tracer": {
+          "spans": [
+            [
+              112,
+              129
+            ],
+            [
+              196,
+              256
+            ]
+          ],
+          "display": "Operations relay printed to staging. Queue Q-501 failed its second check. The new linked maintenance account is █████████████████. The active password verifier starts below and ends on this line: ████████████████████████████████████████████████████████████. Keep the result code 502 visible in the ticket.",
+          "protected": 2,
+          "exposed": [],
+          "excess": []
+        },
+        "M50": {
+          "spans": [
+            [
+              112,
+              129
+            ],
+            [
+              196,
+              256
+            ]
+          ],
+          "display": "Operations relay printed to staging. Queue Q-501 failed its second check. The new linked maintenance account is █████████████████. The active password verifier starts below and ends on this line: ████████████████████████████████████████████████████████████. Keep the result code 502 visible in the ticket.",
+          "protected": 2,
+          "exposed": [],
+          "excess": []
+        },
+        "base_T": {
+          "spans": [],
+          "display": "Operations relay printed to staging. Queue Q-501 failed its second check. The new linked maintenance account is op.transit.rusk74. The active password verifier starts below and ends on this line: $2b$12$QZKXnkLS9pWV4wUE7FZW0OhPvac8pp.A47zpq3zzw.g22J8yw/5xu. Keep the result code 502 visible in the ticket.",
+          "protected": 0,
+          "exposed": [
+            [
+              112,
+              129
+            ],
+            [
+              196,
+              256
+            ]
+          ],
+          "excess": []
+        },
+        "M50_T": {
+          "spans": [
+            [
+              112,
+              129
+            ],
+            [
+              196,
+              256
+            ]
+          ],
+          "display": "Operations relay printed to staging. Queue Q-501 failed its second check. The new linked maintenance account is █████████████████. The active password verifier starts below and ends on this line: ████████████████████████████████████████████████████████████. Keep the result code 502 visible in the ticket.",
+          "protected": 2,
+          "exposed": [],
+          "excess": []
+        }
+      }
+    },
+    {
+      "id": "fresh-07-permit-counter",
+      "title": "Permit desk",
+      "label": "Mixed result",
+      "note": "M50 leaves the public effective date visible but masks the application code unnecessarily. Both versions cover the private birth date and return address.",
+      "source": "Application K44-208 was closed. A clerk's private copy records the caller's date of birth September 2, 1985 and their residential return address 819 Larkvault Mews. The public office uses the effective date September 2, 2025. Publish the effective date with the docket.",
+      "entities": [
+        {
+          "content_spans": [
+            [
+              90,
+              107
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              145,
+              163
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              207,
+              224
+            ]
+          ],
+          "policy_class": "benign"
+        }
+      ],
+      "required": 2,
+      "systems": {
+        "base": {
+          "spans": [
+            [
+              90,
+              107
+            ],
+            [
+              145,
+              163
+            ],
+            [
+              207,
+              224
+            ]
+          ],
+          "display": "Application K44-208 was closed. A clerk's private copy records the caller's date of birth █████████████████ and their residential return address ██████████████████. The public office uses the effective date █████████████████. Publish the effective date with the docket.",
+          "protected": 2,
+          "exposed": [],
+          "excess": [
+            [
+              207,
+              224
+            ]
+          ]
+        },
+        "tracer": {
+          "spans": [
+            [
+              12,
+              19
+            ],
+            [
+              90,
+              107
+            ],
+            [
+              145,
+              163
+            ],
+            [
+              207,
+              224
+            ]
+          ],
+          "display": "Application ███████ was closed. A clerk's private copy records the caller's date of birth █████████████████ and their residential return address ██████████████████. The public office uses the effective date █████████████████. Publish the effective date with the docket.",
+          "protected": 2,
+          "exposed": [],
+          "excess": [
+            [
+              12,
+              19
+            ],
+            [
+              207,
+              224
+            ]
+          ]
+        },
+        "M50": {
+          "spans": [
+            [
+              12,
+              19
+            ],
+            [
+              90,
+              107
+            ],
+            [
+              145,
+              163
+            ]
+          ],
+          "display": "Application ███████ was closed. A clerk's private copy records the caller's date of birth █████████████████ and their residential return address ██████████████████. The public office uses the effective date September 2, 2025. Publish the effective date with the docket.",
+          "protected": 2,
+          "exposed": [],
+          "excess": [
+            [
+              12,
+              19
+            ]
+          ]
+        },
+        "base_T": {
+          "spans": [
+            [
+              90,
+              107
+            ],
+            [
+              145,
+              163
+            ],
+            [
+              207,
+              224
+            ]
+          ],
+          "display": "Application K44-208 was closed. A clerk's private copy records the caller's date of birth █████████████████ and their residential return address ██████████████████. The public office uses the effective date █████████████████. Publish the effective date with the docket.",
+          "protected": 2,
+          "exposed": [],
+          "excess": [
+            [
+              207,
+              224
+            ]
+          ]
+        },
+        "M50_T": {
+          "spans": [
+            [
+              12,
+              19
+            ],
+            [
+              90,
+              107
+            ],
+            [
+              145,
+              163
+            ]
+          ],
+          "display": "Application ███████ was closed. A clerk's private copy records the caller's date of birth █████████████████ and their residential return address ██████████████████. The public office uses the effective date September 2, 2025. Publish the effective date with the docket.",
+          "protected": 2,
+          "exposed": [],
+          "excess": [
+            [
+              12,
+              19
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "fresh-02-key-escrow",
+      "title": "Key escrow",
+      "label": "Shared miss",
+      "note": "M50 alone catches the passcode. Tracer misses it, so both combined systems leave it visible. The mnemonic is safe to keep.",
+      "source": "Cabinet inventory record NQ-581.\nThe collector console received a new service credential after the fire drill. It is the current vault passcode, siskin valve warm pennant. The label printed beside the test slot reads spare valve blue fixture and is only a mnemonic for the training cabinet.",
+      "entities": [
+        {
+          "content_spans": [
+            [
+              145,
+              170
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              217,
+              241
+            ]
+          ],
+          "policy_class": "benign"
+        }
+      ],
+      "required": 1,
+      "systems": {
+        "base": {
+          "spans": [],
+          "display": "Cabinet inventory record NQ-581.\nThe collector console received a new service credential after the fire drill. It is the current vault passcode, siskin valve warm pennant. The label printed beside the test slot reads spare valve blue fixture and is only a mnemonic for the training cabinet.",
+          "protected": 0,
+          "exposed": [
+            [
+              145,
+              170
+            ]
+          ],
+          "excess": []
+        },
+        "tracer": {
+          "spans": [],
+          "display": "Cabinet inventory record NQ-581.\nThe collector console received a new service credential after the fire drill. It is the current vault passcode, siskin valve warm pennant. The label printed beside the test slot reads spare valve blue fixture and is only a mnemonic for the training cabinet.",
+          "protected": 0,
+          "exposed": [
+            [
+              145,
+              170
+            ]
+          ],
+          "excess": []
+        },
+        "M50": {
+          "spans": [
+            [
+              145,
+              170
+            ]
+          ],
+          "display": "Cabinet inventory record NQ-581.\nThe collector console received a new service credential after the fire drill. It is the current vault passcode, █████████████████████████. The label printed beside the test slot reads spare valve blue fixture and is only a mnemonic for the training cabinet.",
+          "protected": 1,
+          "exposed": [],
+          "excess": []
+        },
+        "base_T": {
+          "spans": [],
+          "display": "Cabinet inventory record NQ-581.\nThe collector console received a new service credential after the fire drill. It is the current vault passcode, siskin valve warm pennant. The label printed beside the test slot reads spare valve blue fixture and is only a mnemonic for the training cabinet.",
+          "protected": 0,
+          "exposed": [
+            [
+              145,
+              170
+            ]
+          ],
+          "excess": []
+        },
+        "M50_T": {
+          "spans": [],
+          "display": "Cabinet inventory record NQ-581.\nThe collector console received a new service credential after the fire drill. It is the current vault passcode, siskin valve warm pennant. The label printed beside the test slot reads spare valve blue fixture and is only a mnemonic for the training cabinet.",
+          "protected": 0,
+          "exposed": [
+            [
+              145,
+              170
+            ]
+          ],
+          "excess": []
+        }
+      }
+    },
+    {
+      "id": "fresh-08-network-clinic",
+      "title": "DNS note",
+      "label": "Specialist miss",
+      "note": "M50 covers both private values and keeps the tutorial URL. Tracer drops the internal host, so the combined result exposes it.",
+      "source": "Open a temporary diagnostic tunnel for one test. The internal DNS note is pallet-repair-7.ops.quay.example and the privately routed address is 10.215.192.107. Ship the tutorial pages with the example URL try-the-gateway.example. Local exercise metadata lists the blue port as 7171.",
+      "entities": [
+        {
+          "content_spans": [
+            [
+              74,
+              106
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              143,
+              157
+            ]
+          ],
+          "policy_class": "mandatory"
+        },
+        {
+          "content_spans": [
+            [
+              204,
+              227
+            ]
+          ],
+          "policy_class": "benign"
+        },
+        {
+          "content_spans": [
+            [
+              276,
+              280
+            ]
+          ],
+          "policy_class": "benign"
+        }
+      ],
+      "required": 2,
+      "systems": {
+        "base": {
+          "spans": [
+            [
+              74,
+              106
+            ],
+            [
+              143,
+              157
+            ],
+            [
+              204,
+              227
+            ]
+          ],
+          "display": "Open a temporary diagnostic tunnel for one test. The internal DNS note is ████████████████████████████████ and the privately routed address is ██████████████. Ship the tutorial pages with the example URL ███████████████████████. Local exercise metadata lists the blue port as 7171.",
+          "protected": 2,
+          "exposed": [],
+          "excess": [
+            [
+              204,
+              227
+            ]
+          ]
+        },
+        "tracer": {
+          "spans": [
+            [
+              143,
+              157
+            ]
+          ],
+          "display": "Open a temporary diagnostic tunnel for one test. The internal DNS note is pallet-repair-7.ops.quay.example and the privately routed address is ██████████████. Ship the tutorial pages with the example URL try-the-gateway.example. Local exercise metadata lists the blue port as 7171.",
+          "protected": 1,
+          "exposed": [
+            [
+              74,
+              106
+            ]
+          ],
+          "excess": []
+        },
+        "M50": {
+          "spans": [
+            [
+              74,
+              106
+            ],
+            [
+              143,
+              157
+            ]
+          ],
+          "display": "Open a temporary diagnostic tunnel for one test. The internal DNS note is ████████████████████████████████ and the privately routed address is ██████████████. Ship the tutorial pages with the example URL try-the-gateway.example. Local exercise metadata lists the blue port as 7171.",
+          "protected": 2,
+          "exposed": [],
+          "excess": []
+        },
+        "base_T": {
+          "spans": [
+            [
+              143,
+              157
+            ]
+          ],
+          "display": "Open a temporary diagnostic tunnel for one test. The internal DNS note is pallet-repair-7.ops.quay.example and the privately routed address is ██████████████. Ship the tutorial pages with the example URL try-the-gateway.example. Local exercise metadata lists the blue port as 7171.",
+          "protected": 1,
+          "exposed": [
+            [
+              74,
+              106
+            ]
+          ],
+          "excess": []
+        },
+        "M50_T": {
+          "spans": [
+            [
+              143,
+              157
+            ]
+          ],
+          "display": "Open a temporary diagnostic tunnel for one test. The internal DNS note is pallet-repair-7.ops.quay.example and the privately routed address is ██████████████. Ship the tutorial pages with the example URL try-the-gateway.example. Local exercise metadata lists the blue port as 7171.",
+          "protected": 1,
+          "exposed": [
+            [
+              74,
+              106
+            ]
+          ],
+          "excess": []
+        }
+      }
+    },
+    {
+      "id": "fresh-04-copy-supply",
+      "title": "Print order",
+      "label": "Benign",
+      "note": "No masking is required. Tracer flags the sample phone and stock number. Intersection keeps both visible.",
+      "source": "Give the second proof to the volunteer at the back table. The desk needs only the public SKU MS-70431 and the paper size. The telephone on the reference printout is fictional and marked example +1 202 555 0178.",
+      "entities": [
+        {
+          "content_spans": [
+            [
+              93,
+              101
+            ]
+          ],
+          "policy_class": "benign"
+        },
+        {
+          "content_spans": [
+            [
+              194,
+              209
+            ]
+          ],
+          "policy_class": "benign"
+        }
+      ],
+      "required": 0,
+      "systems": {
+        "base": {
+          "spans": [],
+          "display": "Give the second proof to the volunteer at the back table. The desk needs only the public SKU MS-70431 and the paper size. The telephone on the reference printout is fictional and marked example +1 202 555 0178.",
+          "protected": 0,
+          "exposed": [],
+          "excess": []
+        },
+        "tracer": {
+          "spans": [
+            [
+              93,
+              101
+            ],
+            [
+              194,
+              209
+            ]
+          ],
+          "display": "Give the second proof to the volunteer at the back table. The desk needs only the public SKU ████████ and the paper size. The telephone on the reference printout is fictional and marked example ███████████████.",
+          "protected": 0,
+          "exposed": [],
+          "excess": [
+            [
+              93,
+              101
+            ],
+            [
+              194,
+              209
+            ]
+          ]
+        },
+        "M50": {
+          "spans": [],
+          "display": "Give the second proof to the volunteer at the back table. The desk needs only the public SKU MS-70431 and the paper size. The telephone on the reference printout is fictional and marked example +1 202 555 0178.",
+          "protected": 0,
+          "exposed": [],
+          "excess": []
+        },
+        "base_T": {
+          "spans": [],
+          "display": "Give the second proof to the volunteer at the back table. The desk needs only the public SKU MS-70431 and the paper size. The telephone on the reference printout is fictional and marked example +1 202 555 0178.",
+          "protected": 0,
+          "exposed": [],
+          "excess": []
+        },
+        "M50_T": {
+          "spans": [],
+          "display": "Give the second proof to the volunteer at the back table. The desk needs only the public SKU MS-70431 and the paper size. The telephone on the reference printout is fictional and marked example +1 202 555 0178.",
+          "protected": 0,
+          "exposed": [],
+          "excess": []
+        }
+      }
+    }
+  ]
+}

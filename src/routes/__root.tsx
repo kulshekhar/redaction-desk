@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { Logo } from "../components/redaction/Logo";
+import { ReviewStateProvider } from "../components/redaction/review-state";
 
 function NotFoundComponent() {
   return (
@@ -81,21 +83,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Redaction Desk" },
+      {
+        name: "description",
+        content:
+          "A privacy review workspace comparing recorded redaction outputs on synthetic cases.",
+      },
+      { property: "og:title", content: "Redaction Desk" },
+      {
+        property: "og:description",
+        content:
+          "A privacy review workspace comparing recorded redaction outputs on synthetic cases.",
+      },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -123,8 +131,51 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <ReviewStateProvider>
+        <div className="flex min-h-screen flex-col">
+          <header className="border-b border-rule bg-background">
+            <div className="mx-auto flex h-13 w-full max-w-[1440px] items-center justify-between gap-3 px-4 lg:px-6">
+              <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-sm">
+                <Logo className="size-5 shrink-0" />
+                <span className="truncate text-[0.9375rem] font-semibold tracking-tight">
+                  Redaction Desk
+                </span>
+              </Link>
+              <nav aria-label="Main" className="flex shrink-0 items-center gap-1 text-sm">
+                <Link
+                  to="/"
+                  activeOptions={{ exact: true, includeSearch: false }}
+                  className="rounded-sm px-2.5 py-1.5 font-medium text-muted-foreground hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground"
+                >
+                  Review
+                </Link>
+                <Link
+                  to="/results"
+                  className="rounded-sm px-2.5 py-1.5 font-medium text-muted-foreground hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-accent-foreground"
+                >
+                  Results &amp; method
+                </Link>
+              </nav>
+            </div>
+          </header>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <footer className="sticky bottom-0 z-10 border-t border-rule bg-background">
+            <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 py-1.5 text-xs lg:px-6">
+              <p role="note" className="font-medium text-foreground">
+                <span
+                  aria-hidden="true"
+                  className="mr-1.5 inline-block size-1.5 rounded-full bg-exposed align-middle"
+                />
+                Human review required. Models can miss secrets.
+              </p>
+              <p className="hidden text-muted-foreground md:block">
+                Fictional data · Nothing leaves your browser
+              </p>
+            </div>
+          </footer>
+        </div>
+      </ReviewStateProvider>
     </QueryClientProvider>
   );
 }

@@ -8,6 +8,8 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/instrument-sans/wght.css";
+@import "@fontsource-variable/source-serif-4/wght.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,6 +32,19 @@
  */
 
 @theme inline {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4 Variable", "Iowan Old Style", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-rule: var(--rule);
+  --color-protect: var(--protect);
+  --color-protect-soft: var(--protect-soft);
+  --color-exposed: var(--exposed);
+  --color-exposed-soft: var(--exposed-soft);
+  --color-excess: var(--excess);
+  --color-excess-ink: var(--excess-ink);
+  --color-excess-soft: var(--excess-soft);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -73,39 +88,51 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --radius: 0.375rem;
+  /* Warm ivory canvas, ink text, deep emerald accents. */
+  --background: oklch(0.972 0.012 88);
+  --foreground: oklch(0.2 0.012 80);
+  --paper: oklch(0.995 0.004 95);
+  --ink: oklch(0.2 0.012 80);
+  --rule: oklch(0.86 0.016 88);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: oklch(0.38 0.085 163);
+  --primary-foreground: oklch(0.99 0.004 95);
+  --secondary: oklch(0.945 0.013 88);
+  --secondary-foreground: var(--ink);
+  --muted: oklch(0.945 0.013 88);
+  --muted-foreground: oklch(0.42 0.015 80);
+  --accent: oklch(0.935 0.028 163);
+  --accent-foreground: oklch(0.29 0.07 163);
+  --destructive: oklch(0.5 0.18 27);
+  --destructive-foreground: oklch(0.99 0.004 95);
+  --border: var(--rule);
+  --input: oklch(0.8 0.018 88);
+  --ring: oklch(0.45 0.1 163);
+  /* Outcome colours: emerald = correct protection, red = exposed, amber = unnecessary. */
+  --protect: oklch(0.46 0.105 163);
+  --protect-soft: oklch(0.935 0.028 163);
+  --exposed: oklch(0.5 0.18 27);
+  --exposed-soft: oklch(0.945 0.03 27);
+  --excess: oklch(0.66 0.14 72);
+  --excess-ink: oklch(0.41 0.09 62);
+  --excess-soft: oklch(0.945 0.05 88);
+  --chart-1: var(--primary);
+  --chart-2: var(--ink);
+  --chart-3: var(--excess);
+  --chart-4: var(--exposed);
+  --chart-5: var(--muted-foreground);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--rule);
+  --sidebar-ring: var(--ring);
 }
 
 .dark {
@@ -152,5 +179,158 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Small uppercase label used for eyebrows and table heads. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- Document typesetting ---------- */
+.doc {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.95;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.seg {
+  border-radius: 2px;
+}
+.seg[role="button"] {
+  cursor: pointer;
+}
+.seg-text {
+  border-radius: 2px;
+  padding: 0.14em 0;
+  box-decoration-break: clone;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms;
+}
+
+/* Ink mask. */
+.seg[data-masked="true"] .seg-text {
+  background: var(--ink);
+  color: var(--ink);
+}
+/* Original text shown through a mask on demand. */
+.seg[data-masked="true"][data-original="true"] .seg-text {
+  background: color-mix(in oklab, var(--ink) 13%, transparent);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+.seg[data-kind="other"] .seg-text {
+  text-decoration: underline dotted color-mix(in oklab, var(--ink) 45%, transparent);
+  text-underline-offset: 0.25em;
+}
+.seg[data-kind="diff-visible"] .seg-text,
+.seg[data-kind="undecided"] .seg-text {
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+  text-decoration: underline dashed var(--ink);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.25em;
+}
+.seg[data-kind="kept"] .seg-text {
+  text-decoration: underline solid color-mix(in oklab, var(--ink) 55%, transparent);
+  text-underline-offset: 0.25em;
+}
+.seg[data-kind="protected"] .seg-text {
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--protect);
+}
+.seg[data-kind="excess"] .seg-text {
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--excess);
+}
+.seg[data-kind="protected"][data-original="true"] .seg-text {
+  box-shadow: 0 0 0 2px var(--protect);
+}
+.seg[data-kind="excess"][data-original="true"] .seg-text {
+  box-shadow: 0 0 0 2px var(--excess);
+}
+.seg[data-kind="exposed"] .seg-text {
+  background: var(--exposed-soft);
+  color: var(--exposed);
+  text-decoration: underline solid var(--exposed);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.seg[data-kind="required"] .seg-text {
+  background: var(--protect-soft);
+  text-decoration: underline solid var(--protect);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.seg[data-kind="benign"] .seg-text {
+  text-decoration: underline dotted var(--protect);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+/* Text cue after a span: carried in CSS so the document text stays exactly the recorded output. */
+.seg[data-tag]::after {
+  content: attr(data-tag);
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  margin-left: 0.55em;
+  margin-right: 0.15em;
+  padding: 0.22em 0.45em;
+  border-radius: 3px;
+  vertical-align: 0.18em;
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+  color: var(--ink);
+}
+.seg[data-tone="protect"]::after {
+  background: var(--protect-soft);
+  color: var(--accent-foreground);
+}
+.seg[data-tone="exposed"]::after {
+  background: var(--exposed);
+  color: var(--paper);
+}
+.seg[data-tone="excess"]::after {
+  background: var(--excess-soft);
+  color: var(--excess-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--excess) 60%, transparent);
+}
+
+.seg:focus-visible {
+  outline: none;
+}
+.seg[data-active="true"] .seg-text,
+.seg:focus-visible .seg-text {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.seg[data-active="true"]:not([data-masked="true"]) .seg-text {
+  background: var(--protect-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

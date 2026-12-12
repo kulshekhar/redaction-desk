@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- `src/data/cases.json` is the recorded dataset, imported byte-for-byte and listed in `.prettierignore`; never edit or reformat it. Why: results must stay the recorded ones.
+- All redaction logic lives in `src/lib/redaction.ts` (code point offsets via `Array.from`, masks, scoring, disagreements) and is covered by `src/test/redaction.test.ts`; components only render. Why: one tested source of truth.
+- Prediction masks are built only from `systems[key].spans`; reference annotations (`entities`) are read only by scoring/annotation code and only rendered when the reference is revealed. Why: no leakage of ground truth.
+- Document text renders as plain text nodes; status cues come from `data-*` attributes and CSS `::after` in `src/styles.css`, so pane text equals the recorded display exactly. Why: verifiable output and safe rendering.
+- Review selection (case, panes, view) lives in the `/` URL search; reveal, walkthrough and per-case human decisions live in `ReviewStateProvider` in the root layout. Why: shareable state, decisions survive navigation.
+- No network at runtime: fonts are self-hosted via `@fontsource-variable/*`; no backend, server functions or external links. Why: owner requirement.
