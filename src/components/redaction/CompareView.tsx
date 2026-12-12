@@ -7,6 +7,7 @@ import {
   SYSTEM_KEYS,
   buildAtoms,
   entityCovered,
+  harmlessKept,
   scoreMask,
   sliceText,
   type Atom,
@@ -63,7 +64,6 @@ function classify(
         return {
           kind: "benign",
           masked: false,
-          tag: "Harmless",
           status: "Reference: harmless value",
         };
       return { kind: "other", masked: false, status: "Not annotated in the reference" };
@@ -106,7 +106,6 @@ function classify(
       return {
         kind: "benign",
         masked: false,
-        tag: "Harmless",
         status: `Left visible by ${name}. Reference: harmless value, correctly kept`,
       };
     return { kind: "other", masked: false, status: `Left visible by ${name}` };
@@ -118,7 +117,6 @@ function classify(
     return {
       kind: "mask",
       masked: true,
-      tag: only ? "Masked here only" : undefined,
       status: only ? `Masked by ${name}, not by ${PANE_META[other].short}` : `Masked by ${name}`,
     };
   }
@@ -126,7 +124,6 @@ function classify(
     return {
       kind: "diff-visible",
       masked: false,
-      tag: "Not masked here",
       status: `Left visible by ${name}, masked by ${PANE_META[other].short}`,
     };
   return { kind: "other", masked: false, status: `Left visible by ${name}` };
@@ -155,21 +152,44 @@ function PaneStats({ prep, pane, reveal }: { prep: Prepared; pane: PaneKey; reve
     );
   }
   const exposed = outcome.required - outcome.protectedCount;
+  const harmless = harmlessKept(prep, prep.masks[pane]);
   return (
     <span className="flex flex-wrap gap-x-3 gap-y-0.5">
-      {outcome.required === 0 ? (
-        <span className="font-medium text-foreground">No secrets required</span>
-      ) : (
-        <>
-          <span className="font-medium text-accent-foreground">
-            {outcome.protectedCount} / {outcome.required} fully protected
-          </span>
-          <span className={cn(exposed > 0 && "font-medium text-exposed")}>{exposed} exposed</span>
-        </>
+      {outcome.required > 0 && (
+        <span className={cn(exposed > 0 && "font-medium text-exposed")}>{exposed} exposed</span>
       )}
       <span className={cn(outcome.excess.length > 0 && "font-medium text-excess-ink")}>
         {outcome.excess.length} unnecessary
       </span>
+      {harmless.total > 0 && (
+        <span>
+          {harmless.kept} / {harmless.total} harmless kept
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Headline outcome for a pane, shown only with the reference revealed. */
+function PaneScore({ prep, pane }: { prep: Prepared; pane: PaneKey }) {
+  if (pane === "source") return null;
+  const outcome = scoreMask(prep, prep.masks[pane]);
+  const full = outcome.protectedCount === outcome.required;
+  return (
+    <span
+      data-testid="pane-score"
+      className={cn(
+        "shrink-0 rounded-sm px-2 py-1 text-xs font-semibold whitespace-nowrap",
+        outcome.required === 0
+          ? "bg-secondary text-foreground"
+          : full
+            ? "bg-protect-soft text-accent-foreground"
+            : "bg-exposed text-paper",
+      )}
+    >
+      {outcome.required === 0
+        ? "No secrets required"
+        : `${outcome.protectedCount} / ${outcome.required} fully protected`}
     </span>
   );
 }
@@ -233,8 +253,9 @@ function Pane({
             </option>
           ))}
         </select>
+        {reveal && <PaneScore prep={prep} pane={pane} />}
       </header>
-      <div className="doc flex-1 px-5 py-4" data-testid={`doc-${slot}`}>
+      <div className="doc flex-1 px-4 py-3 sm:px-5 sm:py-4" data-testid={`doc-${slot}`}>
         {atoms.map((atom) => {
           const style = classify(prep, atom, pane, other, reveal);
           const showMask = style.masked && !original && pane !== "source";
@@ -247,6 +268,7 @@ function Pane({
             <Seg
               key={atom.start}
               text={text}
+              src={showMask ? sliceText(prep.src, atom.start, atom.end) : undefined}
               kind={style.kind}
               masked={style.masked}
               tag={style.tag}
@@ -373,7 +395,7 @@ export function CompareView({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 lg:flex">
         <div role="group" aria-label="Quick comparisons" className="flex flex-wrap gap-1.5">
           {PRESETS.map((preset) => {
             const on = preset.a === a && preset.b === b;
@@ -410,28 +432,42 @@ export function CompareView({
         </button>
       </div>
 
-      <div
-        role="group"
-        aria-label="Panel shown"
-        className="mt-3 grid grid-cols-2 rounded-md border border-rule bg-paper p-0.5 lg:hidden"
-      >
-        {(["a", "b"] as const).map((slot) => (
-          <button
-            key={slot}
-            type="button"
-            aria-pressed={mobilePane === slot}
-            onClick={() => onMobilePane(slot)}
-            className={cn(
-              "min-w-0 cursor-pointer truncate rounded-sm px-2 py-1.5 text-sm font-medium",
-              mobilePane === slot ? "bg-ink text-paper" : "text-foreground",
-            )}
-          >
-            {slot.toUpperCase()} · {PANE_META[slot === "a" ? a : b].short}
-          </button>
-        ))}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:hidden">
+        <div
+          role="group"
+          aria-label="Panel shown"
+          className="grid min-w-0 grid-cols-2 rounded-md border border-rule bg-paper p-0.5"
+        >
+          {(["a", "b"] as const).map((slot) => (
+            <button
+              key={slot}
+              type="button"
+              aria-pressed={mobilePane === slot}
+              onClick={() => onMobilePane(slot)}
+              className={cn(
+                "min-w-0 cursor-pointer truncate rounded-sm px-2 py-1.5 text-sm font-medium",
+                mobilePane === slot ? "bg-ink text-paper" : "text-foreground",
+              )}
+            >
+              {slot.toUpperCase()} · {PANE_META[slot === "a" ? a : b].short}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-pressed={original}
+          aria-label={original ? "Hide original text" : "Show original text"}
+          onClick={() => setOriginal((value) => !value)}
+          className={cn(
+            "cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium",
+            original ? "border-ink bg-ink text-paper" : "border-rule bg-paper text-foreground",
+          )}
+        >
+          Original
+        </button>
       </div>
 
-      <div className="mt-3 grid gap-4 lg:grid-cols-2">
+      <div className="mt-2 grid gap-4 lg:mt-3 lg:grid-cols-2">
         <Pane
           slot="a"
           pane={a}
@@ -468,13 +504,10 @@ export function CompareView({
           <LegendItem swatch="bg-ink">Masked</LegendItem>
           {reveal ? (
             <>
-              <LegendItem swatch="bg-ink ring-2 ring-protect ring-offset-1 ring-offset-paper">
-                Protected
-              </LegendItem>
+              <LegendItem swatch="bg-ink border-b-[3px] border-protect">Protected</LegendItem>
               <LegendItem swatch="bg-exposed-soft border-b-2 border-exposed">Exposed</LegendItem>
-              <LegendItem swatch="bg-ink ring-2 ring-excess ring-offset-1 ring-offset-paper">
-                Unnecessary
-              </LegendItem>
+              <LegendItem swatch="bg-ink border-b-[3px] border-excess">Unnecessary</LegendItem>
+              <LegendItem swatch="border-b-2 border-dotted border-protect">Harmless</LegendItem>
             </>
           ) : (
             <LegendItem swatch="bg-ink/10 border-b-2 border-dashed border-ink">

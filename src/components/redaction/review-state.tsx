@@ -8,13 +8,18 @@ import {
   type ReactNode,
 } from "react";
 
-export type Decision = "redact" | "keep";
+import type { Decision } from "@/lib/redaction";
+
+export type { Decision };
 
 interface ReviewState {
-  /** Whether reference annotations and outcomes are shown. */
-  reveal: boolean;
-  setReveal: (value: boolean) => void;
-  /** Human decisions, keyed by case id then by disputed interval. */
+  /** Reference shown in Compare outputs. On at first so the opening example shows its outcome. */
+  revealCompare: boolean;
+  setRevealCompare: (value: boolean) => void;
+  /** Reference shown in Review disagreements. Off until the reviewer asks for it. */
+  revealReview: boolean;
+  setRevealReview: (value: boolean) => void;
+  /** Human decisions, keyed by case id then by reviewed interval. */
   decisions: Record<string, Record<string, Decision>>;
   decide: (caseId: string, key: string, decision: Decision | null) => void;
   resetCase: (caseId: string) => void;
@@ -22,15 +27,21 @@ interface ReviewState {
   startTour: () => void;
   setTourStep: (step: number) => void;
   exitTour: () => void;
+  /** Index of the blind "Try it yourself" case, or null. */
+  challenge: number | null;
+  startChallenge: (index: number) => void;
+  exitChallenge: () => void;
 }
 
 const ReviewStateContext = createContext<ReviewState | null>(null);
 
 export function ReviewStateProvider({ children }: { children: ReactNode }) {
-  const [reveal, setReveal] = useState(false);
+  const [revealCompare, setRevealCompare] = useState(true);
+  const [revealReview, setRevealReview] = useState(false);
   const [decisions, setDecisions] = useState<Record<string, Record<string, Decision>>>({});
   const [tourStep, setTourStep] = useState<number | null>(null);
-  const revealBeforeTour = useRef(false);
+  const [challenge, setChallenge] = useState<number | null>(null);
+  const revealBeforeTour = useRef(true);
 
   const decide = useCallback((caseId: string, key: string, decision: Decision | null) => {
     setDecisions((prev) => {
@@ -46,20 +57,35 @@ export function ReviewStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const startTour = useCallback(() => {
-    revealBeforeTour.current = reveal;
-    setReveal(true);
+    revealBeforeTour.current = revealCompare;
+    setRevealCompare(true);
+    setChallenge(null);
     setTourStep(0);
-  }, [reveal]);
+  }, [revealCompare]);
 
   const exitTour = useCallback(() => {
-    setReveal(revealBeforeTour.current);
+    setRevealCompare(revealBeforeTour.current);
     setTourStep(null);
   }, []);
 
+  const startChallenge = useCallback(
+    (index: number) => {
+      if (tourStep !== null) setRevealCompare(revealBeforeTour.current);
+      setTourStep(null);
+      setRevealReview(false);
+      setChallenge(index);
+    },
+    [tourStep],
+  );
+
+  const exitChallenge = useCallback(() => setChallenge(null), []);
+
   const value = useMemo<ReviewState>(
     () => ({
-      reveal,
-      setReveal,
+      revealCompare,
+      setRevealCompare,
+      revealReview,
+      setRevealReview,
       decisions,
       decide,
       resetCase,
@@ -67,8 +93,23 @@ export function ReviewStateProvider({ children }: { children: ReactNode }) {
       startTour,
       setTourStep,
       exitTour,
+      challenge,
+      startChallenge,
+      exitChallenge,
     }),
-    [reveal, decisions, decide, resetCase, tourStep, startTour, exitTour],
+    [
+      revealCompare,
+      revealReview,
+      decisions,
+      decide,
+      resetCase,
+      tourStep,
+      startTour,
+      exitTour,
+      challenge,
+      startChallenge,
+      exitChallenge,
+    ],
   );
 
   return <ReviewStateContext.Provider value={value}>{children}</ReviewStateContext.Provider>;

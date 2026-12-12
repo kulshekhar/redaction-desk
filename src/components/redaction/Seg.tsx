@@ -9,6 +9,11 @@ export interface SegStyle {
 
 interface SegProps extends SegStyle {
   text: string;
+  /**
+   * Source text behind a mask. When given, the mask is drawn at the exact width of the source
+   * (CSS reads it from data-src) so both panes wrap at the same places.
+   */
+  src?: string | undefined;
   /** Show the original text through the mask. */
   original?: boolean;
   active?: boolean;
@@ -24,6 +29,7 @@ interface SegProps extends SegStyle {
  */
 export function Seg({
   text,
+  src,
   kind,
   masked,
   tag,
@@ -35,18 +41,25 @@ export function Seg({
   onHover,
   onPin,
 }: SegProps) {
+  const ghost = masked && !original && src !== undefined;
   const data = {
     "data-kind": kind,
     "data-masked": masked ? "true" : "false",
     "data-original": masked && original ? "true" : "false",
+    "data-ghost": ghost ? "true" : "false",
     "data-active": active ? "true" : "false",
     ...(tag ? { "data-tag": tag } : {}),
     ...(tone ? { "data-tone": tone } : {}),
   };
+  const inner = (
+    <span className="seg-text" {...(ghost ? { "data-src": src } : {})}>
+      {text}
+    </span>
+  );
   if (!onHover || !onPin) {
     return (
       <span className="seg" {...data} {...(label ? { title: label } : {})}>
-        <span className="seg-text">{text}</span>
+        {inner}
       </span>
     );
   }
@@ -70,7 +83,7 @@ export function Seg({
         }
       }}
     >
-      <span className="seg-text">{text}</span>
+      {inner}
     </span>
   );
 }

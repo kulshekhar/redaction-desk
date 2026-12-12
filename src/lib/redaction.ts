@@ -267,3 +267,110 @@ export function buildAtoms(prep: Prepared, includeReference: boolean): Atom[] {
 export function sliceText(cps: readonly string[], start: number, end: number): string {
   return cps.slice(start, end).join("");
 }
+
+/* ---------- Human review of M50 vs Tracer ---------- */
+
+export type Decision = "redact" | "keep";
+
+export interface ReviewItem {
+  key: string;
+  start: number;
+  end: number;
+  /** "dispute": exactly one system masks it. "shared": both systems mask it. */
+  kind: "dispute" | "shared";
+  flaggedBy: "a" | "b" | "both";
+}
+
+/**
+ * Everything a reviewer can decide, in document order: intervals where the two masks differ
+ * and intervals both mask. Derived from the two character masks alone.
+ */
+export function reviewItems(a: readonly boolean[], b: readonly boolean[]): ReviewItem[] {
+  const shared = maskRuns(a.map((on, i) => on && b[i] === true)).map(
+    ([start, end]): ReviewItem => ({
+      key: `shared:${start}-${end}`,
+      start,
+      end,
+      kind: "shared",
+      flaggedBy: "both",
+    }),
+  );
+  const disputes = disagreements(a, b).map((d): ReviewItem => ({ ...d, kind: "dispute" }));
+  return [...shared, ...disputes].sort((x, y) => x.start - y.start);
+}
+
+/** Disputed intervals the reviewer has not decided. They are never assumed either way. */
+export function pendingItems(
+  items: readonly ReviewItem[],
+  decisions: Readonly<Record<string, Decision>>,
+): ReviewItem[] {
+  return items.filter((item) => item.kind === "dispute" && decisions[item.key] === undefined);
+}
+
+/** Whether an interval is masked in the reviewer's document. Shared masks are inherited unless overruled. */
+export function itemMasked(item: ReviewItem, decision: Decision | undefined): boolean {
+  return item.kind === "shared" ? decision !== "keep" : decision === "redact";
+}
+
+/** The reviewer's own mask. Recorded system masks are never modified. */
+export function humanMask(
+  length: number,
+  items: readonly ReviewItem[],
+  decisions: Readonly<Record<string, Decision>>,
+): boolean[] {
+  const mask = new Array<boolean>(length).fill(false);
+  for (const item of items) {
+    if (!itemMasked(item, decisions[item.key])) continue;
+    for (let i = Math.max(0, item.start); i < Math.min(length, item.end); i++) mask[i] = true;
+  }
+  return mask;
+}
+
+/** Reference: what an interval contains. */
+export function referenceKind(
+  prep: Prepared,
+  start: number,
+  end: number,
+): "required" | "harmless" | "none" {
+  let harmless = false;
+  for (let i = start; i < end; i++) {
+    if (prep.mandatory[i] === true) return "required";
+    if ((prep.entityAt[i] ?? -1) >= 0) harmless = true;
+  }
+  return harmless ? "harmless" : "none";
+}
+
+export interface SharedError {
+  item: ReviewItem;
+  /** True when the reviewer chose Keep and so undid the mistake. */
+  corrected: boolean;
+}
+
+/** Reference: shared masks that cover no required character, i.e. both systems were wrong. */
+export function sharedErrors(
+  prep: Prepared,
+  items: readonly ReviewItem[],
+  decisions: Readonly<Record<string, Decision>>,
+): SharedError[] {
+  return items
+    .filter(
+      (item) => item.kind === "shared" && referenceKind(prep, item.start, item.end) !== "required",
+    )
+    .map((item) => ({ item, corrected: decisions[item.key] === "keep" }));
+}
+
+/** Reference: harmless values a mask leaves completely readable. */
+export function harmlessKept(
+  prep: Prepared,
+  mask: readonly boolean[],
+): { kept: number; total: number } {
+  let kept = 0;
+  let total = 0;
+  for (const entity of prep.record.entities) {
+    if (entity.policy_class !== "benign") continue;
+    total++;
+    if (entity.content_spans.every(([start, end]) => !mask.slice(start, end).includes(true)))
+      kept++;
+  }
+  return { kept, total };
+}

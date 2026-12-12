@@ -7,6 +7,11 @@ import {
   cases,
   disagreements,
   entityCovered,
+  harmlessKept,
+  humanMask,
+  pendingItems,
+  reviewItems,
+  sharedErrors,
   maskRuns,
   prepareCase,
   scoreMask,
@@ -114,5 +119,64 @@ describe("shared segmentation", () => {
     // The benign mnemonic is flagged by no system, so it only appears with the reference on.
     expect(buildAtoms(escrow, false).some((atom) => atom.start === 217)).toBe(false);
     expect(buildAtoms(escrow, true).some((atom) => atom.start === 217)).toBe(true);
+  });
+});
+
+describe("human review can overrule shared masks", () => {
+  const permit = byTitle("Permit desk");
+  const items = reviewItems(permit.masks.M50, permit.masks.tracer);
+  const code = "shared:12-19";
+  const date = "207-224";
+
+  it("lists shared masks and disagreements in document order", () => {
+    expect(items.map((item) => [item.key, item.kind, item.flaggedBy])).toEqual([
+      [code, "shared", "both"],
+      ["shared:90-107", "shared", "both"],
+      ["shared:145-163", "shared", "both"],
+      [date, "dispute", "b"],
+    ]);
+  });
+
+  it("inherits shared masks until the reviewer overrules them, and never assumes a dispute", () => {
+    expect(pendingItems(items, {}).map((item) => item.key)).toEqual([date]);
+    expect(pendingItems(items, { [date]: "keep" })).toEqual([]);
+    const inherited = scoreMask(permit, humanMask(permit.length, items, { [date]: "keep" }));
+    expect(inherited.protectedCount).toBe(2);
+    expect(inherited.excess).toEqual([[12, 19]]);
+  });
+
+  it("scores a corrected shared mask as no longer unnecessary", () => {
+    const decisions = { [code]: "keep", [date]: "keep" } as const;
+    const outcome = scoreMask(permit, humanMask(permit.length, items, decisions));
+    expect(outcome.protectedCount).toBe(2);
+    expect(outcome.exposed).toEqual([]);
+    expect(outcome.excess).toEqual([]);
+    expect(sharedErrors(permit, items, decisions)).toEqual([{ item: items[0], corrected: true }]);
+    expect(sharedErrors(permit, items, {})).toEqual([{ item: items[0], corrected: false }]);
+  });
+
+  it("scores an overruled required mask as exposed", () => {
+    const outcome = scoreMask(
+      permit,
+      humanMask(permit.length, items, { "shared:90-107": "keep", [date]: "keep" }),
+    );
+    expect(outcome.protectedCount).toBe(1);
+    expect(outcome.exposed).toEqual([[90, 107]]);
+  });
+
+  it("leaves the recorded system outputs untouched", () => {
+    const record = permit.record;
+    for (const key of SYSTEM_KEYS) {
+      expect(scoreMask(permit, permit.masks[key]).excess).toEqual(record.systems[key].excess);
+    }
+  });
+});
+
+describe("harmless values", () => {
+  it("counts those a mask leaves fully readable", () => {
+    const relay = byTitle("Operations relay");
+    expect(harmlessKept(relay, relay.masks.M50)).toEqual({ kept: 2, total: 2 });
+    const print = byTitle("Print order");
+    expect(harmlessKept(print, print.masks.tracer)).toEqual({ kept: 0, total: 2 });
   });
 });

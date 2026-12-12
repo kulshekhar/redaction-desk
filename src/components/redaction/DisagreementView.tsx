@@ -6,21 +6,29 @@ import { cn } from "@/lib/utils";
 import {
   MASK_CHAR,
   PANE_META,
-  disagreements,
-  maskRuns,
+  humanMask,
+  itemMasked,
+  pendingItems,
+  referenceKind,
+  reviewItems,
   scoreMask,
+  sharedErrors,
   sliceText,
   splitAt,
-  type Dispute,
+  type Decision,
   type Outcome,
   type Prepared,
+  type ReviewItem,
   type Span,
 } from "@/lib/redaction";
 
-import { Seg, type SegStyle } from "./Seg";
-import { useReviewState, type Decision } from "./review-state";
+import { Seg, type SegStyle, type Tone } from "./Seg";
+import { useReviewState } from "./review-state";
 
 const KEY_ESCROW_ID = "fresh-02-key-escrow";
+const NO_DECISIONS: Record<string, Decision> = {};
+
+type Ref = "required" | "harmless" | "none";
 
 function OutcomeCells({ outcome }: { outcome: Outcome }) {
   const exposed = outcome.required - outcome.protectedCount;
@@ -45,81 +53,118 @@ function OutcomeCells({ outcome }: { outcome: Outcome }) {
   );
 }
 
+const REF_LABEL: Record<Ref, string> = {
+  required: "required secret",
+  harmless: "harmless value",
+  none: "not required",
+};
+
+/** Who decided an interval, what that means, and (with the reference) how it turned out. */
+function describe(item: ReviewItem, decision: Decision | undefined, reveal: boolean, ref: Ref) {
+  const shared = item.kind === "shared";
+  const undecided = !shared && decision === undefined;
+  const masked = itemMasked(item, decision);
+  const who = decision !== undefined ? "You" : shared ? "Inherited" : "Undecided";
+  const text =
+    decision === undefined
+      ? shared
+        ? "Both models mask this. It stays masked unless you choose Keep."
+        : "Nothing is assumed until you choose."
+      : decision === "redact"
+        ? shared
+          ? "You confirm the mask."
+          : "You redact this."
+        : shared
+          ? "You keep this visible, overruling both models."
+          : "You keep this visible.";
+  let outcome = "";
+  let tone: Tone | undefined;
+  if (reveal) {
+    outcome = `Reference: ${REF_LABEL[ref]}`;
+    if (!undecided) {
+      if (masked) {
+        outcome += ref === "required" ? " — protected." : " — unnecessary masking.";
+        tone = ref === "required" ? "protect" : "excess";
+        if (shared && ref !== "required") outcome += " Both models were wrong here.";
+      } else {
+        outcome += ref === "required" ? " — exposed." : " — correctly kept.";
+        tone = ref === "required" ? "exposed" : "protect";
+        if (shared && ref !== "required") outcome += " You corrected both models.";
+      }
+    } else outcome += ".";
+  }
+  return { who, text, outcome, tone, masked, undecided };
+}
+
 export function DisagreementView({ prep }: { prep: Prepared }) {
-  const { reveal, setReveal, decisions, decide, resetCase } = useReviewState();
+  const {
+    revealReview: reveal,
+    setRevealReview: setReveal,
+    decisions,
+    decide,
+    resetCase,
+  } = useReviewState();
   const [active, setActive] = useState<string | null>(null);
   const caseId = prep.record.id;
   const m50 = prep.masks.M50;
   const tracer = prep.masks.tracer;
 
   // Derived from the two character masks only.
-  const disputes = useMemo(() => disagreements(m50, tracer), [m50, tracer]);
-  const common = useMemo(() => m50.map((on, i) => on && tracer[i] === true), [m50, tracer]);
-  const commonRuns = useMemo(() => maskRuns(common), [common]);
+  const items = useMemo(() => reviewItems(m50, tracer), [m50, tracer]);
+  const disputeCount = items.filter((item) => item.kind === "dispute").length;
+  const sharedCount = items.length - disputeCount;
 
-  const mine = decisions[caseId] ?? {};
-  const undecided = disputes.filter((d) => mine[d.key] === undefined).length;
-  const decidedCount = disputes.length - undecided;
-
-  const userMask = useMemo(() => {
-    const mask = common.slice();
-    for (const d of disputes) {
-      if (mine[d.key] === "redact") for (let i = d.start; i < d.end; i++) mask[i] = true;
-    }
-    return mask;
-  }, [common, disputes, mine]);
+  const mine = decisions[caseId] ?? NO_DECISIONS;
+  const undecided = pendingItems(items, mine).length;
+  const humanCount = items.filter((item) => mine[item.key] !== undefined).length;
+  const userMask = useMemo(() => humanMask(prep.length, items, mine), [prep, items, mine]);
+  const bothWrong = reveal ? sharedErrors(prep, items, mine) : [];
 
   const segments = useMemo(() => {
-    const groups: Span[][] = [commonRuns, disputes.map((d): Span => [d.start, d.end])];
+    const groups: Span[][] = [items.map((item): Span => [item.start, item.end])];
     if (reveal) for (const entity of prep.record.entities) groups.push(entity.content_spans);
     return splitAt(prep.length, groups);
-  }, [commonRuns, disputes, reveal, prep]);
+  }, [items, reveal, prep]);
 
-  const referenceOf = (start: number): "required" | "harmless" | "none" => {
-    if (prep.mandatory[start] === true) return "required";
-    return (prep.entityAt[start] ?? -1) >= 0 ? "harmless" : "none";
+  const refAt = (start: number): Ref => referenceKind(prep, start, start + 1);
+
+  const itemStyle = (item: ReviewItem, n: number, start: number): SegStyle => {
+    const decision = mine[item.key];
+    const human = decision !== undefined;
+    const masked = itemMasked(item, decision);
+    if (item.kind === "dispute" && !human)
+      return { kind: "undecided", masked: false, tag: `#${n} Undecided` };
+    if (!reveal)
+      return { kind: masked ? "mask" : "kept", masked, tag: human ? `#${n} You` : `#${n} Models` };
+    const who = human ? "You: " : "";
+    const required = refAt(start) === "required";
+    if (masked)
+      return required
+        ? { kind: "protected", masked, tag: `#${n} ${who}protected`, tone: "protect" }
+        : { kind: "excess", masked, tag: `#${n} ${who}unnecessary`, tone: "excess" };
+    return required
+      ? { kind: "exposed", masked, tag: `#${n} ${who}exposed`, tone: "exposed" }
+      : { kind: "benign", masked, tag: `#${n} ${who}kept`, tone: "protect" };
   };
 
-  const disputeStyle = (d: Dispute, n: number, start: number): SegStyle => {
-    const decision = mine[d.key];
-    const ref = referenceOf(start);
-    if (decision === undefined) {
-      return {
-        kind: "undecided",
-        masked: false,
-        tag: reveal
-          ? `#${n} Undecided · ${ref === "required" ? "required" : "not required"}`
-          : `#${n} Undecided`,
-      };
-    }
-    if (!reveal) {
-      return decision === "redact"
-        ? { kind: "mask", masked: true, tag: `#${n} Redact` }
-        : { kind: "kept", masked: false, tag: `#${n} Keep` };
-    }
-    if (decision === "redact") {
-      return ref === "required"
-        ? { kind: "protected", masked: true, tag: `#${n} Protected`, tone: "protect" }
-        : { kind: "excess", masked: true, tag: `#${n} Unnecessary`, tone: "excess" };
-    }
-    return ref === "required"
-      ? { kind: "exposed", masked: false, tag: `#${n} Exposed`, tone: "exposed" }
-      : { kind: "benign", masked: false, tag: `#${n} Kept`, tone: "protect" };
-  };
+  const summary = [
+    `${disputeCount} ${disputeCount === 1 ? "disagreement" : "disagreements"}`,
+    `${sharedCount} shared ${sharedCount === 1 ? "mask" : "masks"}`,
+    `${humanCount} decided by you`,
+    ...(disputeCount > 0 ? [`${undecided} undecided`] : []),
+  ].join(" · ");
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="text-sm text-muted-foreground" data-testid="dispute-summary">
           <span className="font-semibold text-foreground">Trained M50 vs PII-Tracer.</span>{" "}
-          {disputes.length === 0
-            ? "No disagreements in this case."
-            : `${disputes.length} ${disputes.length === 1 ? "disagreement" : "disagreements"} · ${decidedCount} decided · ${undecided} undecided`}
+          {summary}
         </p>
         <Button
           variant="outline"
           size="sm"
-          disabled={decidedCount === 0}
+          disabled={humanCount === 0}
           onClick={() => resetCase(caseId)}
         >
           Reset decisions
@@ -129,54 +174,44 @@ export function DisagreementView({ prep }: { prep: Prepared }) {
       <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <section
           aria-label="Your preview"
-          className="flex min-w-0 flex-col rounded-md border border-rule bg-paper shadow-xs"
+          className="flex min-w-0 flex-col self-start rounded-md border border-rule bg-paper shadow-xs"
         >
           <header className="flex items-center justify-between gap-2 border-b border-rule px-3 py-2">
             <h2 className="text-sm font-semibold">Your preview</h2>
             <span className="text-xs text-muted-foreground">
-              {commonRuns.length} shared {commonRuns.length === 1 ? "mask" : "masks"} kept
+              {humanCount === 0 ? "No decisions of yours yet" : `${humanCount} decided by you`}
             </span>
           </header>
-          <div className="doc flex-1 px-5 py-4" data-testid="doc-preview">
+          <div className="doc flex-1 px-4 py-3 sm:px-5 sm:py-4" data-testid="doc-preview">
             {segments.map(([start, end]) => {
-              const index = disputes.findIndex((d) => d.start <= start && start < d.end);
-              const dispute = index >= 0 ? disputes[index] : undefined;
+              const index = items.findIndex((item) => item.start <= start && start < item.end);
+              const item = index >= 0 ? items[index] : undefined;
               const source = sliceText(prep.src, start, end);
-              if (dispute) {
-                const style = disputeStyle(dispute, index + 1, start);
+              if (item) {
+                const style = itemStyle(item, index + 1, start);
+                const info = describe(item, mine[item.key], false, "none");
                 return (
                   <Seg
                     key={start}
                     text={style.masked ? MASK_CHAR.repeat(end - start) : source}
+                    src={style.masked ? source : undefined}
                     {...style}
-                    active={active === dispute.key}
-                    label={`Disagreement ${index + 1}, flagged only by ${dispute.flaggedBy === "a" ? "Trained M50" : "PII-Tracer"}. ${mine[dispute.key] === undefined ? "Undecided" : mine[dispute.key] === "redact" ? "You chose Redact" : "You chose Keep"}.`}
-                    onHover={(on) => setActive(on ? dispute.key : null)}
+                    active={active === item.key}
+                    label={`Span ${index + 1}, ${
+                      item.kind === "shared"
+                        ? "masked by both Trained M50 and PII-Tracer"
+                        : `flagged only by ${item.flaggedBy === "a" ? "Trained M50" : "PII-Tracer"}`
+                    }. ${info.who}: ${info.text}`}
+                    onHover={(on) => setActive(on ? item.key : null)}
                     onPin={() => {
-                      document.getElementById(`dispute-${dispute.key}`)?.scrollIntoView({
+                      document.getElementById(`item-${item.key}`)?.scrollIntoView({
                         block: "nearest",
                       });
                     }}
                   />
                 );
               }
-              if (common[start] === true) {
-                const required = referenceOf(start) === "required";
-                const style: SegStyle = !reveal
-                  ? { kind: "mask", masked: true }
-                  : required
-                    ? { kind: "protected", masked: true, tag: "Protected", tone: "protect" }
-                    : { kind: "excess", masked: true, tag: "Unnecessary", tone: "excess" };
-                return (
-                  <Seg
-                    key={start}
-                    text={MASK_CHAR.repeat(end - start)}
-                    {...style}
-                    label="Masked by both Trained M50 and PII-Tracer"
-                  />
-                );
-              }
-              if (reveal && referenceOf(start) === "required") {
+              if (reveal && refAt(start) === "required") {
                 return (
                   <Seg
                     key={start}
@@ -188,29 +223,30 @@ export function DisagreementView({ prep }: { prep: Prepared }) {
                   />
                 );
               }
-              if (reveal && referenceOf(start) === "harmless") {
-                return (
-                  <Seg key={start} text={source} kind="benign" masked={false} tag="Harmless" />
-                );
+              if (reveal && refAt(start) === "harmless") {
+                return <Seg key={start} text={source} kind="benign" masked={false} />;
               }
               return <span key={start}>{source}</span>;
             })}
           </div>
+          <p className="border-t border-rule px-3 py-2 text-xs text-muted-foreground">
+            Recorded model outputs are never changed. Only this preview follows your decisions.
+          </p>
         </section>
 
         <div className="min-w-0">
-          {disputes.length === 0 ? (
+          {disputeCount === 0 && (
             <div
-              className="rounded-md border border-rule bg-paper px-4 py-4"
+              className="mb-2.5 rounded-md border border-rule bg-paper px-4 py-3"
               data-testid="zero-disagreements"
             >
-              <h2 className="text-sm font-semibold">Nothing to decide here</h2>
+              <h2 className="text-sm font-semibold">No disagreements here</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Trained M50 and PII-Tracer mask exactly the same characters in this document, so
-                there is no disputed text. Agreement is not proof that nothing was missed.
+                Trained M50 and PII-Tracer mask exactly the same characters in this document.
+                Agreement is not proof they are right: you can still overrule a shared mask below.
               </p>
-              <p className="mt-3 text-sm">
-                {caseId === KEY_ESCROW_ID ? null : (
+              {caseId !== KEY_ESCROW_ID && (
+                <p className="mt-2 text-sm">
                   <Link
                     to="/"
                     search={{ case: KEY_ESCROW_ID, view: "disagreements" }}
@@ -219,108 +255,119 @@ export function DisagreementView({ prep }: { prep: Prepared }) {
                   >
                     Open Key escrow, where the two systems disagree
                   </Link>
-                )}
-              </p>
+                </p>
+              )}
             </div>
-          ) : (
-            <ol className="grid gap-2.5" aria-label="Disagreements">
-              {disputes.map((d, i) => {
-                const decision = mine[d.key];
-                const ref = referenceOf(d.start);
-                const by = d.flaggedBy === "a" ? "M50" : "tracer";
-                const notBy = d.flaggedBy === "a" ? "tracer" : "M50";
-                return (
-                  <li
-                    key={d.key}
-                    id={`dispute-${d.key}`}
-                    data-testid={`dispute-${i + 1}`}
-                    onMouseEnter={() => setActive(d.key)}
-                    onMouseLeave={() => setActive(null)}
-                    onFocus={() => setActive(d.key)}
-                    onBlur={() => setActive(null)}
-                    className={cn(
-                      "rounded-md border bg-paper px-4 py-3",
-                      active === d.key ? "border-primary" : "border-rule",
-                    )}
-                  >
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          )}
+
+          <ol className="grid gap-2" aria-label="Spans to review">
+            {items.map((item, i) => {
+              const decision = mine[item.key];
+              const info = describe(
+                item,
+                decision,
+                reveal,
+                referenceKind(prep, item.start, item.end),
+              );
+              const by = item.flaggedBy === "a" ? "M50" : "tracer";
+              const notBy = item.flaggedBy === "a" ? "tracer" : "M50";
+              return (
+                <li
+                  key={item.key}
+                  id={`item-${item.key}`}
+                  data-testid={`item-${i + 1}`}
+                  data-decided-by={
+                    decision !== undefined ? "you" : item.kind === "shared" ? "models" : "nobody"
+                  }
+                  onMouseEnter={() => setActive(item.key)}
+                  onMouseLeave={() => setActive(null)}
+                  onFocus={() => setActive(item.key)}
+                  onBlur={() => setActive(null)}
+                  className={cn(
+                    "rounded-md border border-l-[3px] bg-paper px-3.5 py-2.5",
+                    active === item.key ? "border-primary" : "border-rule",
+                    decision !== undefined
+                      ? "border-l-primary"
+                      : item.kind === "shared"
+                        ? "border-l-rule"
+                        : "border-l-ink",
+                  )}
+                >
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
+                    <div className="min-w-0">
                       <p className="eyebrow text-muted-foreground">
-                        #{i + 1} · characters {d.start}–{d.end}
-                      </p>
-                      <p className="text-xs text-foreground">
-                        <span className="font-semibold">{PANE_META[by].short} masks</span> ·{" "}
-                        {PANE_META[notBy].short} keeps
-                      </p>
-                    </div>
-                    <p className="mt-1.5 rounded-sm bg-secondary px-2 py-1 font-mono text-[0.8125rem] leading-snug break-all whitespace-pre-wrap">
-                      {sliceText(prep.src, d.start, d.end)}
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-                      <div
-                        role="group"
-                        aria-label={`Decision for disagreement ${i + 1}`}
-                        className="inline-flex rounded-md border border-input p-0.5"
-                      >
-                        {(["redact", "keep"] as Decision[]).map((option) => (
-                          <button
-                            key={option}
-                            type="button"
-                            aria-pressed={decision === option}
-                            onClick={() =>
-                              decide(caseId, d.key, decision === option ? null : option)
-                            }
-                            className={cn(
-                              "cursor-pointer rounded-sm px-3 py-1 text-sm font-medium transition-colors",
-                              decision === option
-                                ? "bg-ink text-paper"
-                                : "text-foreground hover:bg-secondary",
-                            )}
-                          >
-                            {option === "redact" ? "Redact" : "Keep"}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="text-xs text-muted-foreground" data-testid={`verdict-${i + 1}`}>
-                        {decision === undefined
-                          ? "Undecided — nothing is assumed."
-                          : !reveal
-                            ? decision === "redact"
-                              ? "You redact this."
-                              : "You keep this visible."
-                            : null}
-                        {reveal && (
-                          <span
-                            className={cn(
-                              decision !== undefined && "font-medium",
-                              decision === "redact" &&
-                                ref === "required" &&
-                                "text-accent-foreground",
-                              decision === "keep" && ref !== "required" && "text-accent-foreground",
-                              decision === "keep" && ref === "required" && "text-exposed",
-                              decision === "redact" && ref !== "required" && "text-excess-ink",
-                            )}
-                          >
-                            {decision === undefined ? " " : ""}
-                            Reference:{" "}
-                            {ref === "required"
-                              ? "required secret"
-                              : ref === "harmless"
-                                ? "harmless value"
-                                : "not required"}
-                            {decision === "redact" &&
-                              (ref === "required" ? " — protected." : " — unnecessary masking.")}
-                            {decision === "keep" &&
-                              (ref === "required" ? " — exposed." : " — correctly kept.")}
-                            {decision === undefined && "."}
-                          </span>
+                        #{i + 1} ·{" "}
+                        {item.kind === "shared" ? (
+                          "Both models mask"
+                        ) : (
+                          <>
+                            <span className="text-foreground">{PANE_META[by].short} masks</span> ·{" "}
+                            {PANE_META[notBy].short} keeps
+                          </>
                         )}
                       </p>
+                      <p className="mt-1 font-mono text-[0.8125rem] leading-snug break-all whitespace-pre-wrap">
+                        {sliceText(prep.src, item.start, item.end)}
+                      </p>
                     </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+                    <div
+                      role="group"
+                      aria-label={`Decision for span ${i + 1}`}
+                      className="inline-flex rounded-md border border-input p-0.5"
+                    >
+                      {(["redact", "keep"] as Decision[]).map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={decision === option}
+                          onClick={() =>
+                            decide(caseId, item.key, decision === option ? null : option)
+                          }
+                          className={cn(
+                            "cursor-pointer rounded-sm px-3 py-1 text-sm font-medium transition-colors",
+                            decision === option
+                              ? "bg-ink text-paper"
+                              : "text-foreground hover:bg-secondary",
+                          )}
+                        >
+                          {option === "redact" ? "Redact" : "Keep"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p
+                    className="mt-1.5 text-xs text-muted-foreground"
+                    data-testid={`verdict-${i + 1}`}
+                  >
+                    <span
+                      className={cn(
+                        "mr-1.5 rounded-sm px-1.5 py-0.5 text-[0.625rem] font-semibold tracking-wide uppercase",
+                        decision !== undefined
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary text-foreground",
+                      )}
+                    >
+                      {info.who}
+                    </span>
+                    {info.text}
+                    {info.outcome && (
+                      <span
+                        className={cn(
+                          "ml-1",
+                          info.tone && "font-medium",
+                          info.tone === "protect" && "text-accent-foreground",
+                          info.tone === "exposed" && "text-exposed",
+                          info.tone === "excess" && "text-excess-ink",
+                        )}
+                      >
+                        {info.outcome}
+                      </span>
+                    )}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
 
           <section
             aria-label="Compare to reference"
@@ -328,54 +375,81 @@ export function DisagreementView({ prep }: { prep: Prepared }) {
             data-testid="reference-compare"
           >
             {reveal ? (
-              <table className="w-full text-left text-sm">
-                <caption className="eyebrow border-b border-rule px-3 py-2 text-left text-primary">
-                  Against the reference
-                </caption>
-                <thead className="text-xs text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="px-3 py-1.5 font-medium">
-                      Result
-                    </th>
-                    <th scope="col" className="px-3 py-1.5 font-medium">
-                      Fully protected
-                    </th>
-                    <th scope="col" className="px-3 py-1.5 font-medium">
-                      Exposed
-                    </th>
-                    <th scope="col" className="px-3 py-1.5 font-medium">
-                      Unnecessary masks
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="[&_tr]:border-t [&_tr]:border-rule">
-                  <tr data-testid="row-you">
-                    <th scope="row" className="px-3 py-1.5 font-semibold">
-                      Yours
-                    </th>
-                    {undecided > 0 ? (
-                      <td colSpan={3} className="px-3 py-1.5 text-muted-foreground">
-                        Pending — {undecided} {undecided === 1 ? "span" : "spans"} undecided.
-                        Nothing is assumed for them.
-                      </td>
-                    ) : (
-                      <OutcomeCells outcome={scoreMask(prep, userMask)} />
-                    )}
-                  </tr>
-                  <tr data-testid="row-m50">
-                    <th scope="row" className="px-3 py-1.5 font-medium">
-                      Trained M50
-                    </th>
-                    <OutcomeCells outcome={scoreMask(prep, m50)} />
-                  </tr>
-                  <tr data-testid="row-tracer">
-                    <th scope="row" className="px-3 py-1.5 font-medium">
-                      PII-Tracer
-                    </th>
-                    <OutcomeCells outcome={scoreMask(prep, tracer)} />
-                  </tr>
-                </tbody>
-              </table>
+              <>
+                <table className="w-full text-left text-sm">
+                  <caption className="eyebrow border-b border-rule px-3 py-2 text-left text-primary">
+                    Against the reference
+                  </caption>
+                  <thead className="text-xs text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-3 py-1.5 font-medium">
+                        Result
+                      </th>
+                      <th scope="col" className="px-3 py-1.5 font-medium">
+                        Fully protected
+                      </th>
+                      <th scope="col" className="px-3 py-1.5 font-medium">
+                        Exposed
+                      </th>
+                      <th scope="col" className="px-3 py-1.5 font-medium">
+                        Unnecessary masks
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="[&_tr]:border-t [&_tr]:border-rule">
+                    <tr data-testid="row-you">
+                      <th scope="row" className="px-3 py-1.5 font-semibold">
+                        Yours
+                      </th>
+                      {undecided > 0 ? (
+                        <td colSpan={3} className="px-3 py-1.5 text-muted-foreground">
+                          Pending — {undecided} {undecided === 1 ? "span" : "spans"} undecided.
+                          Nothing is assumed for them.
+                        </td>
+                      ) : (
+                        <OutcomeCells outcome={scoreMask(prep, userMask)} />
+                      )}
+                    </tr>
+                    <tr data-testid="row-m50">
+                      <th scope="row" className="px-3 py-1.5 font-medium">
+                        Trained M50
+                      </th>
+                      <OutcomeCells outcome={scoreMask(prep, m50)} />
+                    </tr>
+                    <tr data-testid="row-tracer">
+                      <th scope="row" className="px-3 py-1.5 font-medium">
+                        PII-Tracer
+                      </th>
+                      <OutcomeCells outcome={scoreMask(prep, tracer)} />
+                    </tr>
+                  </tbody>
+                </table>
+                {bothWrong.length > 0 && (
+                  <div className="border-t border-rule px-3 py-2.5" data-testid="both-wrong">
+                    <p className="eyebrow text-excess-ink">Both models were wrong</p>
+                    <ul className="mt-1 grid gap-1 text-sm">
+                      {bothWrong.map(({ item, corrected }) => (
+                        <li key={item.key}>
+                          <span className="font-mono text-[0.8125rem] break-all">
+                            {sliceText(prep.src, item.start, item.end)}
+                          </span>{" "}
+                          is not a secret, yet Trained M50 and PII-Tracer both mask it.{" "}
+                          {corrected ? (
+                            <span className="font-medium text-accent-foreground">
+                              You corrected it: it stays readable in your version.
+                            </span>
+                          ) : (
+                            <span className="font-medium text-excess-ink">
+                              It is still masked in your version. Choose Keep on #
+                              {items.indexOf(item) + 1} to correct it.
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
                 <p className="text-sm text-muted-foreground">
