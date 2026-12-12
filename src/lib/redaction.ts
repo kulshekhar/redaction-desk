@@ -307,6 +307,17 @@ export function pendingItems(
   return items.filter((item) => item.kind === "dispute" && decisions[item.key] === undefined);
 }
 
+/**
+ * During a blind round the reference may be revealed only once every disagreement is decided.
+ * Every reveal control uses this one rule.
+ */
+export function revealAllowed(
+  items: readonly ReviewItem[],
+  decisions: Readonly<Record<string, Decision>>,
+): boolean {
+  return pendingItems(items, decisions).length === 0;
+}
+
 /** Whether an interval is masked in the reviewer's document. Shared masks are inherited unless overruled. */
 export function itemMasked(item: ReviewItem, decision: Decision | undefined): boolean {
   return item.kind === "shared" ? decision !== "keep" : decision === "redact";

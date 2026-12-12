@@ -9,6 +9,7 @@ import {
   humanMask,
   isPaneKey,
   pendingItems,
+  revealAllowed,
   prepareCase,
   reviewItems,
   scoreMask,
@@ -148,6 +149,8 @@ export function ReviewWorkspace({
     challenge,
     startChallenge,
     exitChallenge,
+    completedChallenges,
+    completeChallenge,
   } = useReviewState();
 
   const [mobilePane, setMobilePane] = useState<"a" | "b">("a");
@@ -171,6 +174,21 @@ export function ReviewWorkspace({
   const items = reviewItems(prep.masks.M50, prep.masks.tracer);
   const mine = decisions[record.id] ?? {};
   const pending = pendingItems(items, mine).length;
+
+  // One rule for every reveal control while a blind round is running.
+  const revealLocked = trialActive && !revealReview && !revealAllowed(items, mine);
+  const changeReveal = (next: boolean) => {
+    if (next && revealLocked) return;
+    setReveal(next);
+    if (next && trialActive && challenge !== null) completeChallenge(challenge);
+  };
+  const lockHint = `Decide ${pending} more ${pending === 1 ? "span" : "spans"} to reveal the reference`;
+  // During the walkthrough and the blind rounds, outcome labels of cases still to be played stay hidden.
+  const guided = tourStep !== null || challenge !== null;
+  const labelHidden = (id: string) => {
+    const round = CHALLENGES.findIndex((c) => c.caseId === id);
+    return guided && round >= 0 && !completedChallenges.includes(round);
+  };
 
   const openChallenge = (index: number) => {
     const next = CHALLENGES[index];
@@ -222,9 +240,11 @@ export function ReviewWorkspace({
             role="switch"
             aria-checked={reveal}
             aria-labelledby="reveal-reference-label"
-            onClick={() => setReveal(!reveal)}
+            disabled={revealLocked}
+            title={revealLocked ? lockHint : undefined}
+            onClick={() => changeReveal(!reveal)}
             className={cn(
-              "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent p-0.5 transition-colors",
+              "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               reveal ? "bg-primary" : "bg-input",
             )}
           >
@@ -279,7 +299,7 @@ export function ReviewWorkspace({
                         ? disputed === 0
                           ? "No disagreements"
                           : `${disputed} ${disputed === 1 ? "disagreement" : "disagreements"}`
-                        : reveal
+                        : reveal && !labelHidden(c.id)
                           ? c.label
                           : `${p.length} characters`}
                     </span>
@@ -430,9 +450,9 @@ export function ReviewWorkspace({
                 {!revealReview ? (
                   <Button
                     size="sm"
-                    disabled={pending > 0}
+                    disabled={revealLocked}
                     title={pending > 0 ? "Decide every undecided span first" : undefined}
-                    onClick={() => setRevealReview(true)}
+                    onClick={() => changeReveal(true)}
                   >
                     {pending > 0 ? `Decide ${pending} more to reveal` : "Reveal how I did"}
                   </Button>
@@ -461,7 +481,13 @@ export function ReviewWorkspace({
                 onPanes={onChange}
               />
             ) : (
-              <DisagreementView key={record.id} prep={prep} />
+              <DisagreementView
+                key={record.id}
+                prep={prep}
+                revealLocked={revealLocked}
+                lockHint={lockHint}
+                onReveal={() => changeReveal(true)}
+              />
             )}
           </div>
         </div>

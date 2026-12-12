@@ -96,14 +96,19 @@ function describe(item: ReviewItem, decision: Decision | undefined, reveal: bool
   return { who, text, outcome, tone, masked, undecided };
 }
 
-export function DisagreementView({ prep }: { prep: Prepared }) {
-  const {
-    revealReview: reveal,
-    setRevealReview: setReveal,
-    decisions,
-    decide,
-    resetCase,
-  } = useReviewState();
+export function DisagreementView({
+  prep,
+  revealLocked,
+  lockHint,
+  onReveal,
+}: {
+  prep: Prepared;
+  /** True while a blind round still has undecided spans; the parent owns the rule. */
+  revealLocked: boolean;
+  lockHint: string;
+  onReveal: () => void;
+}) {
+  const { revealReview: reveal, decisions, decide, resetCase } = useReviewState();
   const [active, setActive] = useState<string | null>(null);
   const caseId = prep.record.id;
   const m50 = prep.masks.M50;
@@ -453,9 +458,11 @@ export function DisagreementView({ prep }: { prep: Prepared }) {
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
                 <p className="text-sm text-muted-foreground">
-                  Reference hidden. Decide first, then compare your result with the reference.
+                  {revealLocked
+                    ? `Reference locked for this blind round. ${lockHint}.`
+                    : "Reference hidden. Decide first, then compare your result with the reference."}
                 </p>
-                <Button variant="outline" size="sm" onClick={() => setReveal(true)}>
+                <Button variant="outline" size="sm" disabled={revealLocked} onClick={onReveal}>
                   Compare to reference
                 </Button>
               </div>

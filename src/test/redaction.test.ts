@@ -10,6 +10,7 @@ import {
   harmlessKept,
   humanMask,
   pendingItems,
+  revealAllowed,
   reviewItems,
   sharedErrors,
   maskRuns,
@@ -169,6 +170,18 @@ describe("human review can overrule shared masks", () => {
     for (const key of SYSTEM_KEYS) {
       expect(scoreMask(permit, permit.masks[key]).excess).toEqual(record.systems[key].excess);
     }
+  });
+});
+
+describe("blind round reveal rule", () => {
+  it("allows revealing only once every disagreement is decided", () => {
+    const dns = byTitle("DNS note");
+    const items = reviewItems(dns.masks.M50, dns.masks.tracer);
+    expect(revealAllowed(items, {})).toBe(false);
+    // Deciding only the shared mask does not unlock the reference.
+    expect(revealAllowed(items, { "shared:143-157": "keep" })).toBe(false);
+    expect(revealAllowed(items, { "74-106": "keep" })).toBe(true);
+    expect(revealAllowed(items, { "74-106": "redact" })).toBe(true);
   });
 });
 

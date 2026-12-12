@@ -31,6 +31,9 @@ interface ReviewState {
   challenge: number | null;
   startChallenge: (index: number) => void;
   exitChallenge: () => void;
+  /** Blind rounds whose reference the reviewer has revealed after deciding. */
+  completedChallenges: number[];
+  completeChallenge: (index: number) => void;
 }
 
 const ReviewStateContext = createContext<ReviewState | null>(null);
@@ -79,6 +82,10 @@ export function ReviewStateProvider({ children }: { children: ReactNode }) {
   );
 
   const exitChallenge = useCallback(() => setChallenge(null), []);
+  const [completedChallenges, setCompleted] = useState<number[]>([]);
+  const completeChallenge = useCallback((index: number) => {
+    setCompleted((prev) => (prev.includes(index) ? prev : [...prev, index]));
+  }, []);
 
   const value = useMemo<ReviewState>(
     () => ({
@@ -96,6 +103,8 @@ export function ReviewStateProvider({ children }: { children: ReactNode }) {
       challenge,
       startChallenge,
       exitChallenge,
+      completedChallenges,
+      completeChallenge,
     }),
     [
       revealCompare,
@@ -109,6 +118,8 @@ export function ReviewStateProvider({ children }: { children: ReactNode }) {
       challenge,
       startChallenge,
       exitChallenge,
+      completedChallenges,
+      completeChallenge,
     ],
   );
 
